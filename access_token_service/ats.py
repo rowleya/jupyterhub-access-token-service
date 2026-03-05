@@ -2,13 +2,13 @@ import json
 import logging
 import os
 
-from jupyterhub.services.auth import HubAuthenticated
+from jupyterhub.services.auth import HubOAuthCallbackHandler, HubOAuthenticated
 from tornado.httpclient import AsyncHTTPClient
-import tornado.ioloop
+from tornado.ioloop import IOLoop
 from tornado.web import RequestHandler, Application, authenticated
 
 
-class AccessTokenHandler(HubAuthenticated, RequestHandler):
+class AccessTokenHandler(HubOAuthenticated, RequestHandler):
     ''' Respond to Access Token requests. '''
     async def _request_token(self, username: str) -> str:
         user_endpoint = f'{self.hub_auth.api_url}/users/{username}'
@@ -24,14 +24,29 @@ class AccessTokenHandler(HubAuthenticated, RequestHandler):
         user = self.get_current_user()
         logging.debug(user)
         user_json = await self._request_token(user['name'])
-        logging.debug(user_json)
+        logging.info(user_json)
+        self.set_header('content-type', 'application/json')
         self.write({'access_token': user_json['auth_state']['access_token']})
 
 
 def main():
-    prefix = os.environ.get('JUPYTERHUB_SERVICE_PREFIX', '')
-    app = Application([
-        (prefix + 'access-token', AccessTokenHandler),
-    ])
-    app.listen(8528)
-    tornado.ioloop.IOLoop.current().start()
+    app = Application(
+        [
+            (os.environ['JUPYTERHUB_SERVICE_PREFIX'], AccessTokenHandler),
+            (
+                url_path_join(
+                    os.environ['JUPYTERHUB_SERVICE_PREFIX'], 'oauth_callback'
+                ),
+                HubOAuthCallbackHandler,
+            ),
+            (r'.*', AccessTokenHandler),
+        ],
+        cookie_secret=os.urandom(32),
+    )
+
+    http_server = HTTPServer(app)
+    url = urlparse(os.environ['JUPYTERHUB_SERVICE_URL'])
+    http_server.listen(url.port, url.hostname)
+    logging.info(f'Access Token Service running on {url.hostname}:{url.port}')
+    logging.info(f'Service Prefix: {os.environ["JUPYTERHUB_SERVICE_PREFIX"]}')
+    IOLoop.current().start()
