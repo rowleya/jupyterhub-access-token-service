@@ -1,11 +1,16 @@
 import json
 import logging
 import os
+from urllib.parse import urlparse
+import json
 
-from jupyterhub.services.auth import HubOAuthCallbackHandler, HubOAuthenticated
+from tornado.httpserver import HTTPServer
 from tornado.httpclient import AsyncHTTPClient
 from tornado.ioloop import IOLoop
 from tornado.web import RequestHandler, Application, authenticated
+
+from jupyterhub.services.auth import HubOAuthCallbackHandler, HubOAuthenticated
+from jupyterhub.utils import url_path_join
 
 
 class AccessTokenHandler(HubOAuthenticated, RequestHandler):
@@ -22,7 +27,7 @@ class AccessTokenHandler(HubOAuthenticated, RequestHandler):
     @authenticated
     async def get(self):
         user = self.get_current_user()
-        logging.debug(user)
+        logging.info(user)
         user_json = await self._request_token(user['name'])
         logging.info(user_json)
         self.set_header('content-type', 'application/json')
