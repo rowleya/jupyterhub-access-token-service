@@ -11,7 +11,7 @@ from tornado.web import RequestHandler, Application, authenticated
 from jupyterhub.services.auth import HubAuthenticated
 
 
-class AccessTokenHandler(HubOAuthenticated, RequestHandler):
+class AccessTokenHandler(HubAuthenticated, RequestHandler):
     ''' Respond to Access Token requests. '''
     async def _request_token(self, username: str) -> str:
         user_endpoint = f'{self.hub_auth.api_url}/users/{username}'
