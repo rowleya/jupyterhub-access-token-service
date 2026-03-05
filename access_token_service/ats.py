@@ -2,7 +2,6 @@ import json
 import logging
 import os
 from urllib.parse import urlparse
-import json
 
 from tornado.httpserver import HTTPServer
 from tornado.httpclient import AsyncHTTPClient
