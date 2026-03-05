@@ -8,8 +8,7 @@ from tornado.httpclient import AsyncHTTPClient
 from tornado.ioloop import IOLoop
 from tornado.web import RequestHandler, Application, authenticated
 
-from jupyterhub.services.auth import HubOAuthCallbackHandler, HubOAuthenticated
-from jupyterhub.utils import url_path_join
+from jupyterhub.services.auth import HubAuthenticated
 
 
 class AccessTokenHandler(HubOAuthenticated, RequestHandler):
@@ -37,12 +36,6 @@ def main():
     app = Application(
         [
             (os.environ['JUPYTERHUB_SERVICE_PREFIX'], AccessTokenHandler),
-            (
-                url_path_join(
-                    os.environ['JUPYTERHUB_SERVICE_PREFIX'], 'oauth_callback'
-                ),
-                HubOAuthCallbackHandler,
-            ),
             (r'.*', AccessTokenHandler),
         ],
         cookie_secret=os.urandom(32),
